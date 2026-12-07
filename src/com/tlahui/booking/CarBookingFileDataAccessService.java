@@ -17,16 +17,17 @@ public class CarBookingFileDataAccessService implements ICarBookingDAO {
 
         try(FileInputStream fileInputStream = new FileInputStream(FILE_PATH.toFile());
             ObjectInputStream objectInputStream = new ObjectInputStream(fileInputStream)) {
-            for (CarBooking booking : bookings) {
+            while (true) {
                 bookings.add((CarBooking) objectInputStream.readObject());
             }
-            return bookings;
+        } catch (EOFException e) {
+            //End of File
         } catch (FileNotFoundException e) {
-            System.out.println("Bookings file was not found");
-            return bookings;
+            System.err.println("Bookings file was not found");
         } catch (IOException | ClassNotFoundException e) {
             throw new RuntimeException("Error reading file", e);
         }
+        return bookings;
     }
 
     @Override
@@ -35,15 +36,12 @@ public class CarBookingFileDataAccessService implements ICarBookingDAO {
 
         try(FileOutputStream fileOutputStream = new FileOutputStream(FILE_PATH.toFile());
             ObjectOutputStream objectOutputStream = new ObjectOutputStream(fileOutputStream)) {
-            objectOutputStream.writeInt((bookings.size() + 1));
-            for (CarBooking carBooking : bookings) {
+            for (CarBooking carBooking : bookings)
                 objectOutputStream.writeObject(carBooking);
-            }
-            objectOutputStream.writeObject(booking);
+            objectOutputStream.writeObject(booking); //We add the new booking at the end
         } catch (IOException e) {
-            System.out.println("Error reading bookings file");
+            System.err.println("Error reading bookings file");
         }
-
     }
 
     @Override
@@ -53,8 +51,6 @@ public class CarBookingFileDataAccessService implements ICarBookingDAO {
         try (FileOutputStream fileOutputStream = new FileOutputStream(FILE_PATH.toFile());
              ObjectOutputStream objectOutputStream = new ObjectOutputStream(fileOutputStream)) {
 
-            objectOutputStream.writeInt((bookings.size() - 1));
-
             for (CarBooking booking : bookings) {
                 if (booking != null && booking.equals(carBooking)) {
                     continue;
@@ -63,33 +59,29 @@ public class CarBookingFileDataAccessService implements ICarBookingDAO {
             }
             return true;
         } catch (IOException e) {
-            System.out.println("Error deleting booking ");
+            System.err.println("Error deleting booking ");
             return false;
         }
     }
 
     @Override
     public List<CarBooking>  getBookingByUser(UUID selectedUserID) {
-        List<CarBooking> allBookings = getCarBookings();
         List<CarBooking> bookings = new ArrayList<>();
-
-
-        for(int i = 0; i < allBookings.size(); i++) {
-            if(allBookings.get(i).getUser().getId().equals(selectedUserID)){
-                bookings.add(allBookings.get(i));
-            }
-        }
+        getCarBookings()
+                .stream()
+                .filter(c -> c.getUser().getId().equals(selectedUserID))
+                .forEach(bookings::add);
         return bookings;
     }
 
     @Override
     public List<Car> getAllBookedCars() {
-        List<CarBooking>allBookings = getCarBookings();
         List<Car> bookedCars = new ArrayList<>();
+        getCarBookings()
+                .stream()
+                .map(CarBooking::getCar)
+                .forEach(bookedCars::add);
 
-        for(int i = 0; i < allBookings.size(); i++){
-            bookedCars.add(allBookings.get(i).getCar());
-        }
         return bookedCars;
     }
 }

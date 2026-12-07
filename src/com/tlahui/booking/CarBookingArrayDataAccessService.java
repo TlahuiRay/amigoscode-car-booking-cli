@@ -30,19 +30,23 @@ public class CarBookingArrayDataAccessService implements ICarBookingDAO {
     @Override
     public List<CarBooking>  getBookingByUser(UUID selectedUserID) {
         List<CarBooking> bookingsByUser = new ArrayList<>();
-        for( CarBooking booking : bookings) {
-            if(booking.getUser().getId().equals(selectedUserID))
-                bookingsByUser.add(booking);
-        }
+        bookings
+                .stream()
+                .filter(b -> b.getUser().getId().equals(selectedUserID))
+                .forEach(bookingsByUser::add);
+
         return bookingsByUser;
     }
 
     @Override
     public List<Car> getAllBookedCars() {
         List<Car> bookedCars = new ArrayList<>();
-        for (CarBooking booking : bookings) {
-            bookedCars.add(booking.getCar());
-        }
+
+        bookings
+                .stream()
+                .map(CarBooking::getCar)
+                .forEach(bookedCars::add);
+
         return bookedCars;
     }
 }

@@ -7,7 +7,7 @@ import java.util.UUID;
 
 public class CarBookingService {
 
-    private ICarBookingDAO carBookingService;
+    private final ICarBookingDAO carBookingService;
 
     public CarBookingService(ICarBookingDAO carBookingService) {
         this.carBookingService = carBookingService;
@@ -22,11 +22,11 @@ public class CarBookingService {
     }
 
     public CarBooking getCarBookingByID(UUID id){
-        for (CarBooking carBooking : carBookingService.getCarBookings()){
-            if(carBooking.getBookingId().equals(id))
-                return carBooking;
-        }
-        return null;
+        return carBookingService.getCarBookings()
+                .stream()
+                .filter(c -> c.getBookingId().equals(id))
+                .findFirst()
+                .orElse(null);
     }
 
     public void deleteBooking(CarBooking carBooking){

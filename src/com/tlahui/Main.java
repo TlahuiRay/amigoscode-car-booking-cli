@@ -43,7 +43,7 @@ public class Main {
         System.out.println("Car Booking CLI powered by Tlahui");
         while(keepGoing) {
             System.out.println(
-                            "1. Book Car\n"+
+                            "\n1. Book Car\n"+
                             "2. View All User Booked Cars\n"+
                             "3. View All Bookings\n"+
                             "4. Delete Booking\n"+
@@ -99,8 +99,7 @@ public class Main {
         System.out.println("Select the ID of an available Car");
         while (!validInput) {
             try {
-                for(Car car : cars)
-                    System.out.println(car.toString());
+                cars.forEach(System.out::println);
                 selectedCarID = scanner.nextLine();
                 validInput = true;
             } catch (InputMismatchException e) {
@@ -127,8 +126,7 @@ public class Main {
         System.out.println("Select the ID of an existing User");
         while (!validInput) {
             try {
-                for(User user : userService.getAllUsers())
-                    System.out.println(user.toString());
+                userService.getAllUsers().forEach(System.out::println);
                 selectedUserID = scanner.nextLine();
                 validInput = true;
             } catch (InputMismatchException e) {
@@ -190,8 +188,7 @@ public class Main {
         System.out.println("Select the ID of an existing User");
         while (!validInput) {
             try {
-                for(User user : userService.getAllUsers())
-                    System.out.println(user.toString());
+                userService.getAllUsers().forEach(System.out::println);
                 selectedUserID = scanner.nextLine();;
                 validInput = true;
             } catch (InputMismatchException e) {
@@ -205,9 +202,14 @@ public class Main {
             return;
         }
         System.out.println("Bookings corresponding to user with ID: "+selectedUserID);
-        for(CarBooking booking: bookings){
-            System.out.println(booking.toString());
-        }
+        bookings.forEach(cb -> System.out.println("BookingID: " + cb.getBookingId() +
+                " | UserName: " + cb.getUser().getName() +
+                " | CarRegNumber" + cb.getCar().getRegNumber() +
+                " | CarBrand" + cb.getCar().getBrand() +
+                " | StartDate" + cb.getStartDate() +
+                " | EndDate" + cb.getEndDate() +
+                " | Price" + cb.getPrice())
+        );
     }
 
     private static void viewAllBookings(CarBookingService carBookingService){
@@ -216,9 +218,14 @@ public class Main {
             System.out.println("Currently there's no bookings");
             return;
         }
-        for(CarBooking carBooking : carBookings){
-            System.out.println(carBooking.toString());
-        }
+        carBookings.forEach(cb -> System.out.println("BookingID: " + cb.getBookingId() +
+                " | UserName: " + cb.getUser().getName() +
+                " | CarRegNumber" + cb.getCar().getRegNumber() +
+                " | CarBrand" + cb.getCar().getBrand() +
+                " | StartDate" + cb.getStartDate() +
+                " | EndDate" + cb.getEndDate() +
+                " | Price" + cb.getPrice())
+        );
     }
 
     private static void deleteBooking(CarBookingService carBookingService, Scanner scanner){
@@ -276,9 +283,7 @@ public class Main {
     }
 
     private static void viewAllUsers(UserService userService){
-        for(User user : userService.getAllUsers()){
-            System.out.println(user.toString());
-        }
+        userService.getAllUsers().forEach(System.out::println);
     }
 
     private static List<Car> getAllBookedCars(CarBookingService carBookingService) {

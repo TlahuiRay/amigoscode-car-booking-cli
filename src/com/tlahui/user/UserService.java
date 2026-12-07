@@ -15,10 +15,10 @@ public class UserService {
     }
 
     public User getUserByID(UUID id){
-        for (User user : userDAO.getUsers()){
-            if(user.getId().equals(id))
-                return user;
-        }
-        return null;
+        return userDAO.getUsers()
+                .stream()
+                .filter(user -> user.getId().equals(id))
+                .findFirst()
+                .orElse(null);
     }
 }
