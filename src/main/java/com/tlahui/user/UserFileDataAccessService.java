@@ -1,7 +1,7 @@
 package com.tlahui.user;
 
-import java.io.FileNotFoundException;
-import java.io.IOException;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -14,26 +14,26 @@ public class UserFileDataAccessService implements IUserDAO{
     public List<User> getUsers() {
         List<User> userSeedData = new ArrayList<>();
 
-        try {
-            Path filePath = Path.of("src","main","java","com","tlahui","users.csv");
-            String[] lines = Files.readAllLines(filePath)
-                    .toArray(new String[0]);
+        try (InputStream inputStream = getClass().getClassLoader().getResourceAsStream("users.csv")) {
+            if (inputStream == null) {
+                throw new IllegalStateException("users.csv file not found");
+            }
 
-            // Parse each line and create a User object.
-            for (int i = 0; i < lines.length; i++) {
-                String[] values = lines[i].split(",", 2);
+            BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(inputStream, StandardCharsets.UTF_8));
 
+            String line;
+            while ((line = reader.readLine()) != null) {
+                String[] values = line.split(",",2);
                 UUID id = UUID.fromString(values[0].trim());
                 String name = values[1].trim();
 
                 userSeedData.add(new User(id, name));
             }
             return userSeedData;
-        } catch ( FileNotFoundException e){
-            System.err.println("File doesn't exist yet.");
+
         } catch (IOException e) {
-            System.err.println("Error reading users from file.");
+            throw new RuntimeException("Error reading users from file", e);
         }
-        throw new RuntimeException("There was an Exception while trying to read from file.");
     }
 }
