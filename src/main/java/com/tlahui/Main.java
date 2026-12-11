@@ -24,6 +24,7 @@ import java.util.InputMismatchException;
 import java.util.Optional;
 import java.util.Scanner;
 import java.util.UUID;
+import java.util.List;
 
 public class Main {
     public static void main(String[] args) {
@@ -42,7 +43,7 @@ public class Main {
         System.out.println("Car Booking CLI powered by Tlahui");
         while(keepGoing) {
             System.out.println(
-                            "1. Book Car\n"+
+                            "\n1. Book Car\n"+
                             "2. View All User Booked Cars\n"+
                             "3. View All Bookings\n"+
                             "4. Delete Booking\n"+
@@ -81,15 +82,16 @@ public class Main {
     private static void bookCar(CarBookingService carBookingService,CarService carService, UserService userService,
                                 Scanner scanner ){
         System.out.println("Book a Car");
-        Car[] cars = carService.getAvailableCars(getAllBookedCars(carBookingService));
-        Car[] bookedCars = getAllBookedCars(carBookingService);
+        List<Car> cars = carService.getAvailableCars(getAllBookedCars(carBookingService));
+        List<Car> bookedCars = getAllBookedCars(carBookingService);
+        UUID userUUID = null, carUUID = null;
         String selectedCarID = "", selectedUserID = "";
         String startDateStr = "", endDateStr = "";;
         LocalDate startDate = null, endDate = null;
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("uuuu-MM-dd");
         boolean validInput = false;
 
-        if(cars.length == 0) {
+        if(cars.isEmpty()) {
             System.out.println("Currently there's no Cars Available");
             return;
         }
@@ -97,19 +99,21 @@ public class Main {
         System.out.println("Select the ID of an available Car");
         while (!validInput) {
             try {
-                for(Car car : cars)
-                    System.out.println(car.toString());
+                cars.forEach(System.out::println);
                 selectedCarID = scanner.nextLine();
+                carUUID = UUID.fromString(selectedCarID);
                 validInput = true;
             } catch (InputMismatchException e) {
                 System.out.println("Invalid input. Please enter a valid value.");
+            } catch (IllegalArgumentException e) {
+                System.out.println("Invalid UUID format. Please enter a valid value.");
             }
 
         }
 
         //Verify Booked Cars
         for (Car bookedCar : bookedCars) {
-            if (bookedCar.getId().equals(UUID.fromString(selectedCarID))) {
+            if (bookedCar.getId().equals(carUUID)) {
                 System.out.println("You have selected a car that's already booked. Try a different car");
                 return;
             }
@@ -125,15 +129,17 @@ public class Main {
         System.out.println("Select the ID of an existing User");
         while (!validInput) {
             try {
-                for(User user : userService.getAllUsers())
-                    System.out.println(user.toString());
+                userService.getAllUsers().forEach(System.out::println);
                 selectedUserID = scanner.nextLine();
+                userUUID = UUID.fromString(selectedUserID);
                 validInput = true;
             } catch (InputMismatchException e) {
                 System.out.println("Invalid input. Please enter a valid value.");
+            } catch (IllegalArgumentException e) {
+                System.out.println("Invalid UUID format. Please enter a valid value.");
             }
         }
-        User userToBook = userService.getUserByID(UUID.fromString(selectedUserID));
+        User userToBook = userService.getUserByID(userUUID);
         if(Optional.ofNullable(userToBook).isEmpty()) {
             System.out.println("Selected user is not valid");
             return;
@@ -159,7 +165,7 @@ public class Main {
             try{
                 endDateStr = scanner.nextLine();
                 endDate = LocalDate.parse(endDateStr, formatter);
-                if(endDate.isBefore(startDate)){
+                if(endDate.isBefore(startDate) || endDate.equals(startDate)){
                     System.out.println("Invalid Date, End Date cannot be Start Date");
                     endDate = null;
                 }
@@ -184,47 +190,56 @@ public class Main {
     private static void viewAllUserBookedCars(CarBookingService carBookingService, UserService userService, Scanner scanner){
         boolean validInput = false;
         String selectedUserID = "";
+        UUID userUUID = null;
 
         System.out.println("Select the ID of an existing User");
         while (!validInput) {
             try {
-                for(User user : userService.getAllUsers())
-                    System.out.println(user.toString());
-                selectedUserID = scanner.nextLine();;
+                userService.getAllUsers().forEach(System.out::println);
+                selectedUserID = scanner.nextLine();
+                userUUID = UUID.fromString(selectedUserID);
                 validInput = true;
             } catch (InputMismatchException e) {
-                System.out.println("Invalid input. Please enter a valid value.");
+                System.err.println("Invalid input. Please enter a valid value.");
+            } catch (IllegalArgumentException e) {
+                System.err.println("Invalid UUID Format. Please try again.");
             }
         }
 
-        CarBooking[] bookings = carBookingService.getCarBookingByUser(UUID.fromString(selectedUserID));
-        if(bookings.length == 0){
+        List<CarBooking>  bookings = carBookingService.getCarBookingByUser(userUUID);
+        if(bookings.isEmpty()){
             System.out.println("Selected user doesn't have any booking");
             return;
         }
         System.out.println("Bookings corresponding to user with ID: "+selectedUserID);
-        for(CarBooking booking: bookings){
-            System.out.println(booking.toString());
-        }
+        bookings.forEach(cb -> System.out.println("CarRegNumber" + cb.getCar().getRegNumber() +
+                " | CarBrand" + cb.getCar().getBrand()));
+
     }
 
     private static void viewAllBookings(CarBookingService carBookingService){
-        CarBooking[] carBookings = carBookingService.getAllBookings();
-        if(carBookings.length == 0){
+        List<CarBooking> carBookings = carBookingService.getAllBookings();
+        if(carBookings.isEmpty()){
             System.out.println("Currently there's no bookings");
             return;
         }
-        for(CarBooking carBooking : carBookings){
-            System.out.println(carBooking.toString());
-        }
+        carBookings.forEach(cb -> System.out.println("BookingID: " + cb.getBookingId() +
+                " | UserName: " + cb.getUser().getName() +
+                " | CarRegNumber" + cb.getCar().getRegNumber() +
+                " | CarBrand" + cb.getCar().getBrand() +
+                " | StartDate" + cb.getStartDate() +
+                " | EndDate" + cb.getEndDate() +
+                " | Price" + cb.getPrice())
+        );
     }
 
     private static void deleteBooking(CarBookingService carBookingService, Scanner scanner){
-        CarBooking[] carBookings = carBookingService.getAllBookings();
+        List<CarBooking> carBookings = carBookingService.getAllBookings();
         String selectedBooking = "";
+        UUID userUUID = null;
         boolean validInput = false;
 
-        if(carBookings.length == 0){
+        if(carBookings.isEmpty()){
             System.out.println("Currently there's no bookings");
             return;
         }
@@ -235,13 +250,16 @@ public class Main {
                 for(CarBooking carBooking : carBookings){
                     System.out.println(carBooking.toString());
                 }
-                selectedBooking = scanner.nextLine();;
+                selectedBooking = scanner.nextLine();
+                userUUID = UUID.fromString(selectedBooking);
                 validInput = true;
             } catch (InputMismatchException e) {
                 System.out.println("Invalid input. Please enter an numeric value.");
+            } catch (IllegalArgumentException e) {
+                System.err.println("Invalid UUID Format. Please try again.");
             }
         }
-        CarBooking bookingToDelete = carBookingService.getCarBookingByID(UUID.fromString(selectedBooking));
+        CarBooking bookingToDelete = carBookingService.getCarBookingByID(userUUID);
 
         if(Optional.ofNullable(bookingToDelete).isEmpty()) {
             System.out.println("Selected booking is not valid");
@@ -254,17 +272,17 @@ public class Main {
     private static void viewAvailableCars(CarService carService, CarBookingService carBookingService, boolean onlyElectric){
         System.out.println("View All Available Cars ");
         if(onlyElectric){
-            Car[] cars = carService.getAvailableElectricCars(carBookingService.getAllBookedCars());
-            if(cars.length == 0)
+            List<Car> eCars = carService.getAvailableElectricCars(carBookingService.getAllBookedCars());
+            if(eCars.isEmpty())
                 System.out.println("Electric Cars Not found");
             else{
-                for(Car car : cars)
+                for(Car car : eCars)
                     System.out.println(car.toString());
             }
         }
         else{
-            Car[] cars = carService.getAvailableCars(carBookingService.getAllBookedCars());
-            if(cars.length == 0)
+            List<Car> cars = carService.getAvailableCars(carBookingService.getAllBookedCars());
+            if(cars.isEmpty())
                 System.out.println("Currently there's no Cars Available");
             else{
                 for(Car car : cars)
@@ -274,12 +292,10 @@ public class Main {
     }
 
     private static void viewAllUsers(UserService userService){
-        for(User user : userService.getAllUsers()){
-            System.out.println(user.toString());
-        }
+        userService.getAllUsers().forEach(System.out::println);
     }
 
-    private static Car[] getAllBookedCars(CarBookingService carBookingService) {
+    private static List<Car> getAllBookedCars(CarBookingService carBookingService) {
         return carBookingService.getAllBookedCars();
     }
 }

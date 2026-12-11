@@ -1,5 +1,6 @@
 package com.tlahui.user;
 
+import java.util.List;
 import java.util.UUID;
 
 public class UserService {
@@ -9,15 +10,15 @@ public class UserService {
         this.userDAO = userDAO;
     }
 
-    public User[] getAllUsers(){
+    public List<User> getAllUsers(){
         return userDAO.getUsers();
     }
 
     public User getUserByID(UUID id){
-        for (User user : userDAO.getUsers()){
-            if(user.getId().equals(id))
-                return user;
-        }
-        return null;
+        return userDAO.getUsers()
+                .stream()
+                .filter(user -> user.getId().equals(id))
+                .findFirst()
+                .orElse(null);
     }
 }
