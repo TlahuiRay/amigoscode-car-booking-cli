@@ -11,10 +11,7 @@ import com.tlahui.car.CarFileDataAccessService;
 import com.tlahui.car.CarService;
 import com.tlahui.car.ICarDAO;
 
-import com.tlahui.user.User;
-import com.tlahui.user.IUserDAO;
-import com.tlahui.user.UserFileDataAccessService;
-import com.tlahui.user.UserService;
+import com.tlahui.user.*;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -33,7 +30,7 @@ public class Main {
 
         ICarBookingDAO bookingDAO = new CarBookingFileDataAccessService();
         ICarDAO carDAO = new CarFileDataAccessService();
-        IUserDAO userDAO = new UserFileDataAccessService();
+        IUserDAO userDAO = new UserFakerDAS();
 
         CarService carService = new CarService(carDAO);
         CarBookingService carBookingService = new CarBookingService(bookingDAO);
@@ -166,7 +163,7 @@ public class Main {
                 endDateStr = scanner.nextLine();
                 endDate = LocalDate.parse(endDateStr, formatter);
                 if(endDate.isBefore(startDate) || endDate.equals(startDate)){
-                    System.out.println("Invalid Date, End Date cannot be Start Date");
+                    System.out.println("Invalid Date, End Date cannot be before or equals to Start Date");
                     endDate = null;
                 }
             } catch (DateTimeParseException e) {
